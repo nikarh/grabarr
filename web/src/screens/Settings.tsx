@@ -163,7 +163,7 @@ function SettingsForm({ saved }: { saved: Settings }) {
             <Checkbox.Group
               value={draft.indexerIds.map(String)}
               onChange={(v) => {
-                setDraft((d) => ({ ...d, indexerIds: v.map(Number).sort((a, b) => a - b) }))
+                setDraft((d) => ({ ...d, indexerIds: v.map(Number).toSorted((a, b) => a - b) }))
               }}
             >
               <div className={classes.indexers}>

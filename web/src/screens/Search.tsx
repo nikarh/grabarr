@@ -491,24 +491,26 @@ function ReleaseList({
                     <>
                       <Loader size="xs" color="signal" /> Loading more
                     </>
-                  ) : error !== null ? (
+                  ) : error === null ? (
+                    hasMore && !autoLoad ? (
+                      <Stack gap={6} align="center">
+                        <span>Sorted among the {releases.length} results loaded so far</span>
+                        <Button size="compact-sm" variant="light" onClick={onLoadMore}>
+                          Load more and sort them in
+                        </Button>
+                      </Stack>
+                    ) : hasMore ? (
+                      ''
+                    ) : (
+                      'End of results'
+                    )
+                  ) : (
                     <>
                       <span>{error.message}</span>
                       <Button size="compact-xs" variant="light" onClick={onLoadMore}>
                         Retry
                       </Button>
                     </>
-                  ) : hasMore && !autoLoad ? (
-                    <Stack gap={6} align="center">
-                      <span>Sorted among the {releases.length} results loaded so far</span>
-                      <Button size="compact-sm" variant="light" onClick={onLoadMore}>
-                        Load more and sort them in
-                      </Button>
-                    </Stack>
-                  ) : hasMore ? (
-                    ''
-                  ) : (
-                    'End of results'
                   )}
                 </div>
               )}

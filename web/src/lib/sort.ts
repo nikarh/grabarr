@@ -27,13 +27,13 @@ export function sortReleases(releases: readonly Release[], order: SortOrder): re
     case 'relevance':
       return releases
     case 'largest':
-      return [...releases].sort((a, b) => b.size - a.size)
+      return releases.toSorted((a, b) => b.size - a.size)
     case 'smallest':
-      return [...releases].sort((a, b) => a.size - b.size)
+      return releases.toSorted((a, b) => a.size - b.size)
     case 'newest':
     case 'oldest': {
       const sign = order === 'newest' ? -1 : 1
-      return [...releases].sort((a, b) => {
+      return releases.toSorted((a, b) => {
         const ta = time(a)
         const tb = time(b)
         if (ta === null || tb === null) return ta === tb ? 0 : ta === null ? 1 : -1
