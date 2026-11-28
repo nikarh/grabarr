@@ -34,7 +34,7 @@ export function CategoryPicker({
   const update = (change: (ids: Set<number>) => void) => {
     const next = new Set(selected)
     change(next)
-    onChange([...next].sort((a, b) => a - b))
+    onChange([...next].toSorted((a, b) => a - b))
   }
 
   const toggleExpanded = (id: number) => {

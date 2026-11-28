@@ -89,7 +89,9 @@ export class RpcClient {
   // Connection state, for useSyncExternalStore.
   readonly subscribeState = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
   }
 
   readonly getState = (): ConnectionState => this.state
@@ -111,9 +113,10 @@ export class RpcClient {
       // Resubscribe under the same ids, ahead of anything queued while offline; subscriptions made while connecting
       // are queued already.
       const queued = new Set(this.queue.map((r) => r.id))
-      const resubscribe = [...this.subscriptions]
-        .filter(([id]) => !queued.has(id))
-        .map(([id, s]) => ({ id, ...s.call }))
+      const resubscribe: Record<string, unknown>[] = []
+      for (const [id, s] of this.subscriptions) {
+        if (!queued.has(id)) resubscribe.push({ id, ...s.call })
+      }
       this.queue = [...resubscribe, ...this.queue]
       this.flush()
     })

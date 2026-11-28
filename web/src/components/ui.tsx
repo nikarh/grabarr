@@ -106,12 +106,9 @@ export function Sheet({
 
 export function StatusLabel({ status }: { status: TorrentStatus }) {
   const s = STATUS[status]
+  const style: CSSProperties & Record<'--status-color', string> = { '--status-color': s.color }
   return (
-    <span
-      className={classes.status}
-      data-live={s.live === true}
-      style={{ '--status-color': s.color } as CSSProperties}
-    >
+    <span className={classes.status} data-live={s.live === true} style={style}>
       {s.label}
     </span>
   )

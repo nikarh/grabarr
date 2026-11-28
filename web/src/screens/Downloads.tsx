@@ -61,7 +61,7 @@ export function DownloadsScreen({ state }: { state: TorrentsState }) {
   const torrents = state.status === 'loading' ? null : state.torrents
   const all = useMemo(
     () =>
-      [...(torrents?.values() ?? [])].sort(
+      [...(torrents?.values() ?? [])].toSorted(
         (a, b) => b.addedOn - a.addedOn || a.name.localeCompare(b.name),
       ),
     [torrents],
