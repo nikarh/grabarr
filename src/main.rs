@@ -179,13 +179,6 @@ struct AppState {
 }
 
 async fn run(config: Config) -> Result<(), RunError> {
-    // reqwest is built without a default crypto provider: ring builds much faster than aws-lc.
-    #[expect(
-        deprecated,
-        reason = "ring has no post-quantum key exchange; kept over aws-lc for the build time and the licenses"
-    )]
-    let _ = rustls::crypto::ring::default_provider().install_default();
-
     let db = db::Db::open(&config.database)
         .await
         .map_err(|e| RunError::Db(config.database.clone(), e))?;

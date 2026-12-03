@@ -30,7 +30,6 @@ skip = [
   { crate = "syn@2.0.119", reason = "tracing-attributes and sqlx-macros still use syn 2 (build time only)" },
   { crate = "base64@0.22.1", reason = "axum and sqlx-core haven't moved to 0.23 like reqwest" },
   { crate = "hashbrown@0.16.1", reason = "sqlx-core (via hashlink) is behind indexmap" },
-  { crate = "getrandom@0.2.17", reason = "ring still uses getrandom 0.2" },
   { crate = "digest@0.10.7", reason = "sha1 (axum, tungstenite) is on RustCrypto digest 0.10, sqlx's sha2 on 0.11" },
   { crate = "block-buffer@0.10.4", reason = "sha1 (axum, tungstenite) is on RustCrypto digest 0.10, sqlx's sha2 on 0.11" },
   { crate = "crypto-common@0.1.7", reason = "sha1 (axum, tungstenite) is on RustCrypto digest 0.10, sqlx's sha2 on 0.11" },
