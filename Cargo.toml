@@ -72,3 +72,6 @@ sqlx-macros-core = { git = "https://github.com/launchbadge/sqlx", rev = "10462fa
 sqlx-mysql = { git = "https://github.com/launchbadge/sqlx", rev = "10462fa4414c6c7f1ed1d39bb31678e3b726878c" }
 sqlx-postgres = { git = "https://github.com/launchbadge/sqlx", rev = "10462fa4414c6c7f1ed1d39bb31678e3b726878c" }
 sqlx-sqlite = { git = "https://github.com/launchbadge/sqlx", rev = "10462fa4414c6c7f1ed1d39bb31678e3b726878c" }
+
+[target.'cfg(target_env = "musl")'.dependencies]
+libmimalloc-sys = { version = "0.1.49", features = ["override"] }
