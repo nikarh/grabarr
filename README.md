@@ -13,15 +13,16 @@ qBittorrent, and watch it download.
 
 There's no authentication: run it behind a reverse proxy that does it.
 
-The whole thing is one static binary (Rust, with the React frontend embedded) shipped in a `FROM scratch` image of
-about 10 MB that runs as `nobody`, on a read-only filesystem, without any capabilities.
+The whole thing is one binary (Rust, with the React frontend embedded) shipped in a `FROM scratch` image of about
+10 MB that runs as `nobody`, on a read-only filesystem, without any capabilities.
 
 ## Running it with Docker Compose
 
 ```yaml
 services:
   grabarr:
-    # `latest` is the newest release, `X.Y.Z` / `X.Y` a release, `main` the tip of main.
+    # `latest` is the newest release, `X.Y.Z` / `X.Y` a release, `main` the tip of main; `-musl` after any of them is
+    # the static musl build (see Images).
     image: ghcr.io/nikarh/grabarr:latest
     restart: unless-stopped
     # Everything below is optional hardening; the image works with all of it.
@@ -69,17 +70,32 @@ password_file = "/run/secrets/qbittorrent_password"
 
 Then open it, choose the download client, the category and the default indexers in Settings, and search.
 
+### Images
+
+The image is `ghcr.io/nikarh/grabarr`: `X.Y.Z`, `X.Y` and `latest` for releases, `main` for the newest build of
+`main`. It comes in two variants, neither with a shell or anything else of a distribution:
+
+| Tags | |
+| --- | --- |
+| `latest`, `X.Y.Z`, `X.Y`, `main` | grabarr linked against glibc, with glibc's loader and the libraries it needs (from Debian), and the CA certificates |
+| `latest-musl`, `X.Y.Z-musl`, `X.Y-musl`, `main-musl` | The static musl binary and the CA certificates, with mimalloc for its memory allocator |
+
+The musl build links [mimalloc](https://github.com/microsoft/mimalloc) in place of musl's allocator, which is slow
+and keeps the memory the server frees; grabarr and SQLite both allocate with it. It runs with mimalloc's defaults,
+which can be changed with its [environment variables](https://microsoft.github.io/mimalloc/environment.html). The
+glibc build uses glibc's allocator.
+
 ### Hardening options
 
 | Option | What it does | Needed by grabarr? |
 | --- | --- | --- |
 | `read_only: true` | The container's filesystem is read-only. | Only `/data` is ever written to (the database, with its `-wal` and `-shm` files). No tmpfs is needed: there are no temporary files. |
 | `cap_drop: [ALL]` | Drops every Linux capability. | None are used. It listens on 8080, an unprivileged port. |
-| `security_opt: [no-new-privileges:true]` | Nothing in the container can gain privileges (setuid, file capabilities). | There's nothing to gain them with: the image holds only the binary and CA certificates. |
+| `security_opt: [no-new-privileges:true]` | Nothing in the container can gain privileges (setuid, file capabilities). | There's nothing to gain them with: the image holds only the binary, CA certificates and (in the glibc variant) glibc's loader and libraries. |
 | `user: "uid:gid"` | Which user the process runs as. | Any. The image defaults to `65534:65534` (nobody). `/data` in the image is mode `1777`, and a new named volume copies that, so any uid can create the database there. With a bind mount, make the directory writable by that uid. |
 | Memory limit | | It needs a few MB; 64M is plenty. |
 
-The image has no shell, package manager or libc: `docker exec` into it won't work, by design. The healthcheck is
+The image has no shell or package manager: `docker exec` into it won't work, by design. The healthcheck is
 built in (`/grabarr healthcheck`, a plain HTTP request to its own `/healthz`) and declared in the image; to declare it
 in compose instead:
 
@@ -112,12 +128,19 @@ reach it on the port it listens on, not through a remapped one.
 
 ### Without Docker
 
-Every [release](https://github.com/nikarh/grabarr/releases) has the static binary for x86_64 Linux (no dependencies),
-and the `latest` pre-release has the newest build of `main`. `SHA256SUMS.asc` signs the checksums of the files:
+Every [release](https://github.com/nikarh/grabarr/releases) has the binary for x86_64 Linux in two builds, and the
+`latest` pre-release has the newest build of `main`:
+
+- `grabarr-x86_64-linux-gnu`: linked against glibc, which has to be 2.31 or newer (Debian 11, Ubuntu 20.04 and later).
+- `grabarr-x86_64-linux-musl`: static, no dependencies, with mimalloc in place of musl's allocator (see
+  [Images](#images)).
+
+Each is also in a `.tar.gz` with the example config, this README and the licenses. `SHA256SUMS.asc` signs the
+checksums of the files:
 
 ```sh
 base=https://github.com/nikarh/grabarr/releases/latest/download
-curl -fL -O "$base/grabarr-x86_64-unknown-linux-musl" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.asc"
+curl -fL -O "$base/grabarr-x86_64-linux-gnu" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.asc"
 curl -fL https://raw.githubusercontent.com/nikarh/grabarr/main/docs/signing-key.asc | gpg --import
 gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
@@ -183,7 +206,8 @@ tasks:
 | `mise run bindings` | Regenerate the TypeScript API types after changing `src/api.rs` |
 | `mise run db:prepare` | Refresh `.sqlx/` after changing a query or a migration |
 | `mise run build` | Release binary with the frontend embedded |
-| `mise run docker` | Build the image as `grabarr:dev` (`CONTAINER_ENGINE=podman` for podman) |
+| `mise run package` | The release files (glibc and musl builds, with zig) in `out/` |
+| `mise run docker` | Build the image (glibc; `--build-arg VARIANT=musl` for the other) as `grabarr:dev` (`CONTAINER_ENGINE=podman` for podman) |
 | `mise run changelog` | Regenerate `CHANGELOG.md` from the commits |
 
 For `mise run dev`, create `dev/config.toml` (the `dev/` directory is ignored by git) from the example, with
