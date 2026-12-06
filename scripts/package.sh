@@ -4,11 +4,12 @@
 # and newer), and static (musl) for the -musl image and grabarr-<arch>-linux-musl.tar.gz. The musl build has mimalloc
 # in place of musl's allocator, which is slow and keeps the memory the server frees. The release files, in out/, are
 # only these archives, flat (`tar xz grabarr` extracts the binary): the binary, the example config, the README, the
-# changelog and the licenses. The images' binaries are in image/.
+# changelog and the licenses. The images' binaries are in image/. Each binary carries the list of crates it was built
+# from (cargo-auditable's .dep-v0 section), which `cargo audit bin`, Syft, Trivy and Grype read.
 #
 #   scripts/package.sh [x86_64|aarch64]
 #
-# Needs zig and cargo-zigbuild (mise run package installs them) and a built frontend (web/dist).
+# Needs zig, cargo-zigbuild and cargo-auditable (mise run package installs them) and a built frontend (web/dist).
 set -euo pipefail
 arch=${1:-x86_64}
 case "${arch}" in
@@ -21,9 +22,11 @@ glibc=2.28
 musl=${arch}-unknown-linux-musl
 gnu=${arch}-unknown-linux-gnu
 rustup target add "${musl}" "${gnu}" >/dev/null
-cargo zigbuild --locked --release --target "${musl}"
+# cargo auditable runs `cargo zigbuild` with itself as rustc's wrapper for this workspace's crates, which embeds the
+# dependency list in the binary.
+cargo auditable zigbuild --locked --release --target "${musl}"
 # The suffix sets the oldest glibc the binary runs with.
-cargo zigbuild --locked --release --target "${gnu}.${glibc}"
+cargo auditable zigbuild --locked --release --target "${gnu}.${glibc}"
 
 # The glibc build must run on that glibc: no symbol of a newer version, and no library but glibc's own (a -sys crate
 # that found a system library with pkg-config would link it dynamically; it has to be built in instead). The images
@@ -40,6 +43,10 @@ if [[ -n "${other}" ]]; then
   echo "${gnu_binary} links libraries other than glibc's:" ${other} >&2
   exit 1
 fi
+# Both carry their dependency list (stripping keeps the section).
+for binary in "target/${musl}/release/grabarr" "${gnu_binary}"; do
+  readelf -S -W "${binary}" | grep -q ' \.dep-v0 ' || { echo "${binary} has no dependency list" >&2; exit 1; }
+done
 
 version=$(cargo pkgid | sed 's/.*[#@]//')${GRABARR_VERSION_SUFFIX:-}
 rm -rf out image target/package

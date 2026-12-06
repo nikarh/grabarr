@@ -215,7 +215,7 @@ tasks:
 | `mise run bindings` | Regenerate the TypeScript API types after changing `src/api.rs` |
 | `mise run db:prepare` | Refresh `.sqlx/` after changing a query or a migration |
 | `mise run build` | Release binary with the frontend embedded |
-| `mise run package` | The release files (glibc and musl builds, with zig) in `out/` |
+| `mise run package` | The release files (glibc and musl builds, with zig, each with its list of crates embedded by cargo-auditable) in `out/` |
 | `mise run docker` | Build the image (glibc; `--build-arg VARIANT=musl` for the other) as `grabarr:dev` (`CONTAINER_ENGINE=podman` for podman) |
 | `mise run changelog` | Regenerate `CHANGELOG.md` from the commits |
 
