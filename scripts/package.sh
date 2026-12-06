@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Release builds of grabarr (with the frontend embedded), each also in a tarball with the example config, the README
-# and the licenses, in out/; the same binaries for the two images in image/. grabarr is built twice: linked against
-# glibc for the default image and the -linux-gnu release file (it needs glibc 2.31 or later: Debian 11, Ubuntu 20.04),
-# and static (musl) for the -musl image and the -linux-musl release file. The musl build has mimalloc in place of
-# musl's allocator, which is slow and keeps the memory the server frees.
+# Release builds of grabarr (with the frontend embedded). grabarr is built twice: linked against glibc for the default
+# image and grabarr-<arch>-linux-gnu.tar.gz (it needs glibc 2.31 or later: Debian 11, Ubuntu 20.04), and static (musl)
+# for the -musl image and grabarr-<arch>-linux-musl.tar.gz. The musl build has mimalloc in place of musl's allocator,
+# which is slow and keeps the memory the server frees. The release files, in out/, are only these archives, flat
+# (`tar xz grabarr` extracts the binary): the binary, the example config, the README and the licenses. The images'
+# binaries are in image/.
 #
 #   scripts/package.sh [x86_64|aarch64]
 #
@@ -34,11 +35,13 @@ for libc in gnu musl; do
     [[ "${reported}" == "${version}" ]] || { echo "${binary} is ${reported}, expected ${version}" >&2; exit 1; }
   fi
   name=grabarr-${arch}-linux-${libc}
-  cp "${binary}" "out/${name}"
-  stage=target/package/${libc}/grabarr
+  stage=target/package/${name}
   mkdir -p "${stage}"
-  cp "${binary}" config.example.toml README.md LICENSE-MIT LICENSE-APACHE "${stage}/"
-  tar -czf "out/${name}.tar.gz" -C "target/package/${libc}" grabarr
+  install -m 0755 "${binary}" "${stage}/grabarr"
+  install -m 0644 config.example.toml README.md LICENSE-MIT LICENSE-APACHE "${stage}/"
+  # The same files give the same archive: no owner, times or order of the machine it was made on.
+  tar -C "${stage}" --owner=0 --group=0 --numeric-owner --sort=name --mtime=@0 -c grabarr config.example.toml \
+    README.md LICENSE-MIT LICENSE-APACHE | gzip -n > "out/${name}.tar.gz"
   # The images' binaries: not release files.
   cp "${binary}" "image/grabarr-${arch}-${libc}"
 done

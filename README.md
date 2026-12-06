@@ -132,19 +132,27 @@ reach it on the port it listens on, not through a remapped one.
 Every [release](https://github.com/nikarh/grabarr/releases) has the binary for x86_64 Linux in two builds, and the
 `latest` pre-release has the newest build of `main`:
 
-- `grabarr-x86_64-linux-gnu`: linked against glibc, which has to be 2.31 or newer (Debian 11, Ubuntu 20.04 and later).
-- `grabarr-x86_64-linux-musl`: static, no dependencies, with mimalloc in place of musl's allocator (see
+- `grabarr-x86_64-linux-gnu.tar.gz`: linked against glibc, which has to be 2.31 or newer (Debian 11, Ubuntu 20.04 and
+  later).
+- `grabarr-x86_64-linux-musl.tar.gz`: static, no dependencies, with mimalloc in place of musl's allocator (see
   [Images](#images)).
 
-Each is also in a `.tar.gz` with the example config, this README and the licenses. `SHA256SUMS.asc` signs the
-checksums of the files:
+Each archive holds the `grabarr` executable, the example config, this README and the licenses, with no directory
+around them, so this extracts just the executable into the current directory:
+
+```sh
+curl -fL https://github.com/nikarh/grabarr/releases/latest/download/grabarr-x86_64-linux-gnu.tar.gz | tar xz grabarr
+```
+
+`SHA256SUMS.asc` signs the checksums of the files, so you can verify a download:
 
 ```sh
 base=https://github.com/nikarh/grabarr/releases/latest/download
-curl -fL -O "$base/grabarr-x86_64-linux-gnu" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.asc"
+curl -fL -O "$base/grabarr-x86_64-linux-gnu.tar.gz" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.asc"
 curl -fL https://raw.githubusercontent.com/nikarh/grabarr/main/docs/signing-key.asc | gpg --import
 gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
+tar xzf grabarr-x86_64-linux-gnu.tar.gz grabarr
 ```
 
 The signing key is "grabarr releases", `990AAEA980944EA7C73CDCD4FCD6BDF753A0EDA4`.

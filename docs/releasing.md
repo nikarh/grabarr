@@ -10,7 +10,7 @@
    and static with musl and mimalloc. It wraps each in a `FROM scratch` image (the glibc one with Debian's loader and
    the libraries the binary links), checks both run read-only without capabilities, pushes them to
    `ghcr.io/nikarh/grabarr` as `X.Y.Z`, `X.Y` and `latest` (glibc) and the same with `-musl`, writes `SHA256SUMS` and
-   its GPG signature, and uploads everything to the release.
+   its GPG signature, and uploads them with a `.tar.gz` of each binary to the release.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
@@ -24,10 +24,13 @@ newest file:
 
 | Asset | Contents |
 | --- | --- |
-| `grabarr-x86_64-linux-gnu` | The binary linked against glibc (2.31 or later) |
-| `grabarr-x86_64-linux-musl` | The static binary (musl, with mimalloc) |
-| `grabarr-x86_64-linux-gnu.tar.gz`, `grabarr-x86_64-linux-musl.tar.gz` | Each binary with the example config, the README and the licenses |
+| `grabarr-x86_64-linux-gnu.tar.gz` | The binary linked against glibc (2.31 or later) |
+| `grabarr-x86_64-linux-musl.tar.gz` | The static binary (musl, with mimalloc) |
 | `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature |
+
+Each archive is flat: `grabarr` (mode 0755), `config.example.toml`, `README.md`, `LICENSE-MIT` and `LICENSE-APACHE`,
+so `curl -L <url> | tar xz grabarr` extracts the executable. There are no bare binaries next to them; Publish deletes
+any file a release has that the new build doesn't, so older names go away from `latest` too.
 
 Dependabot's pull requests are merged by the **Auto-merge** workflow once every required check is green.
 
