@@ -144,6 +144,7 @@ directory around them, so this extracts just the executable into the current dir
 curl -fL https://github.com/nikarh/grabarr/releases/latest/download/grabarr-x86_64-linux-gnu.tar.gz | tar xz grabarr
 ```
 
+Next to each archive is its SBOM, `<archive>.spdx.json` (SPDX), which lists the crates the binary is built from.
 `SHA256SUMS.asc` signs the checksums of the files, so you can verify a download:
 
 ```sh

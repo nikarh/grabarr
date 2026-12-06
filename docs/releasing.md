@@ -12,7 +12,7 @@
    wraps each in a `FROM scratch` image (the glibc one with Debian's loader and the libraries the binary links, and the
    `libc6` package's dpkg record for scanners), checks both run read-only without capabilities, pushes them to
    `ghcr.io/nikarh/grabarr` as `X.Y.Z`, `X.Y` and `latest` (glibc) and the same with `-musl`, writes `SHA256SUMS` and
-   its GPG signature, and uploads them with a `.tar.gz` of each binary to the release.
+   its GPG signature, and uploads them with a `.tar.gz` of each binary and its SBOM to the release.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
@@ -28,6 +28,7 @@ newest file:
 | --- | --- |
 | `grabarr-x86_64-linux-gnu.tar.gz` | The binary linked against glibc (2.28 or later: RHEL/Alma/Rocky 8, Debian 10, Ubuntu 18.10 and newer) |
 | `grabarr-x86_64-linux-musl.tar.gz` | The static binary (musl, with mimalloc) |
+| `grabarr-x86_64-linux-<gnu\|musl>.tar.gz.spdx.json` | The SBOM of each archive (SPDX 2.3 JSON, by Syft): the crates its binary is built from |
 | `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature |
 
 Each archive is flat: `grabarr` (mode 0755), `config.example.toml`, `README.md`, `CHANGELOG.md`, `LICENSE-MIT` and
