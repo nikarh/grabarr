@@ -73,7 +73,8 @@ Then open it, choose the download client, the category and the default indexers 
 ### Images
 
 The image is `ghcr.io/nikarh/grabarr`: `X.Y.Z`, `X.Y` and `latest` for releases, `main` for the newest build of
-`main`. It comes in two variants, neither with a shell or anything else of a distribution:
+`main` (also tagged with its version, e.g. `0.2.0-dev.205-abc1234`: the commits up to it, and the commit). It comes
+in two variants, neither with a shell or anything else of a distribution:
 
 | Tags | |
 | --- | --- |
