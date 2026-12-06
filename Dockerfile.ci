@@ -11,7 +11,7 @@ ARG VARIANT=gnu
 # Only files are taken from it, at the paths Debian's loader looks in; nothing of it runs.
 FROM debian:13.8-slim AS debian
 
-# What the binary built against glibc 2.31 links (ldd): libpthread and libdl are empty since glibc 2.34, but the
+# What the binary built against glibc 2.28 links (ldd): libpthread and libdl are empty since glibc 2.34, but the
 # loader still looks for them.
 FROM scratch AS gnu-amd64
 COPY --from=debian /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2

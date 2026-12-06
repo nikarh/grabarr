@@ -6,8 +6,9 @@
    version in `Cargo.toml`, regenerates `CHANGELOG.md` with git-cliff from the conventional commits, and opens a pull
    request titled `Release vX.Y.Z` with the release notes as its body.
 2. Review and merge it. The **Release** workflow tags the merge commit and creates the GitHub release with the notes.
-3. The **Publish** workflow builds the x86_64 binary twice with zig (frontend embedded): linked against glibc 2.31,
-   and static with musl and mimalloc. It wraps each in a `FROM scratch` image (the glibc one with Debian's loader and
+3. The **Publish** workflow builds the x86_64 binary twice with zig (frontend embedded): linked against glibc 2.28,
+   and static with musl and mimalloc. It checks that the glibc build needs no newer glibc and no library but glibc's
+   own, and that the musl build is static. It wraps each in a `FROM scratch` image (the glibc one with Debian's loader and
    the libraries the binary links), checks both run read-only without capabilities, pushes them to
    `ghcr.io/nikarh/grabarr` as `X.Y.Z`, `X.Y` and `latest` (glibc) and the same with `-musl`, writes `SHA256SUMS` and
    its GPG signature, and uploads them with a `.tar.gz` of each binary to the release.
@@ -24,7 +25,7 @@ newest file:
 
 | Asset | Contents |
 | --- | --- |
-| `grabarr-x86_64-linux-gnu.tar.gz` | The binary linked against glibc (2.31 or later) |
+| `grabarr-x86_64-linux-gnu.tar.gz` | The binary linked against glibc (2.28 or later: RHEL/Alma/Rocky 8, Debian 10, Ubuntu 18.10 and newer) |
 | `grabarr-x86_64-linux-musl.tar.gz` | The static binary (musl, with mimalloc) |
 | `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature |
 
