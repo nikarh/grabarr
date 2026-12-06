@@ -79,8 +79,14 @@ description = "Release build of the binary with the frontend embedded"
 depends = ["web:build"]
 run = "cargo build --locked --release"
 
+[tasks.package]
+description = "Release builds linked against glibc (2.31 or later) and static (musl), in out/ (with tarballs); the images' binaries in image/"
+depends = ["web:build"]
+tools = { zig = "0.17.1", "github:rust-cross/cargo-zigbuild" = "0.24.1" }
+run = "scripts/package.sh"
+
 [tasks.docker]
-description = "Build the container image as grabarr:dev"
+description = "Build the container image (glibc) as grabarr:dev"
 run = "{{env.CONTAINER_ENGINE | default(value='docker')}} build -t grabarr:dev ."
 
 [tasks."db:prepare"]

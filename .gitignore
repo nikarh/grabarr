@@ -3,3 +3,5 @@
 /web/dist
 /dev
 /ci-rootfs
+/out
+/image
