@@ -1,11 +1,10 @@
 name: Publish
 
 # Builds the binaries once (linked against glibc, and static with musl), then: pushes the container images to ghcr.io,
-# and signs and uploads the release files. Runs when a release is published (images `X.Y.Z`, `X.Y` and `latest`), and
-# for the `latest` pre-release when the Latest workflow calls it (images `main`, `sha-<commit>` and the version,
-# e.g. `0.2.0-dev.205-abc1234`). The plain tags are
-# grabarr linked against glibc; the same tags with `-musl` the static musl binary. Run by hand, it publishes a
-# release's tag again.
+# and signs and uploads the release files, a .tar.gz of each binary. Runs when a release is published (images `X.Y.Z`,
+# `X.Y` and `latest`), and for the `latest` pre-release when the Latest workflow calls it (images `main`,
+# `sha-<commit>` and the version, e.g. `0.2.0-dev.205-abc1234`). The plain tags are grabarr linked against glibc; the
+# same tags with `-musl` the static musl binary. Run by hand, it publishes a release's tag again.
 on:
   release:
     types: [published]
@@ -71,8 +70,8 @@ jobs:
           set -euo pipefail
           # The package task installs zig and cargo-zigbuild (mise.toml) and builds the frontend first.
           mise run package
-          out/grabarr-x86_64-linux-gnu --version
-          out/grabarr-x86_64-linux-musl --version
+          image/grabarr-x86_64-gnu --version
+          image/grabarr-x86_64-musl --version
 
           for variant in gnu musl; do
             root=ci-rootfs/amd64-$variant
@@ -89,7 +88,7 @@ jobs:
           set -euo pipefail
           for variant in gnu musl; do
             docker build -f Dockerfile.ci --build-arg TARGETARCH=amd64 --build-arg VARIANT=$variant -t grabarr:$variant \
-              --label "org.opencontainers.image.version=$(out/grabarr-x86_64-linux-gnu --version | cut -d' ' -f2)" \
+              --label "org.opencontainers.image.version=$(image/grabarr-x86_64-gnu --version | cut -d' ' -f2)" \
               --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" .
             # A library missing from the image fails here, not where it's deployed.
             docker run --rm grabarr:$variant --version
@@ -118,7 +117,7 @@ jobs:
           set -euo pipefail
           if [[ $TAG == latest ]]; then
             # The version too, with - for + (which tags can't have): 0.2.0-dev.205-abc1234.
-            version=$(out/grabarr-x86_64-linux-gnu --version | cut -d' ' -f2)
+            version=$(image/grabarr-x86_64-gnu --version | cut -d' ' -f2)
             tags=(main "sha-$(git rev-parse HEAD)" "${version//+/-}")
           else
             version=${TAG#v}
@@ -179,7 +178,8 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$TAG" release/* --clobber
-          # Files a newer build no longer has (on `latest`, which is uploaded to again and again).
+          # Files a newer build no longer has (on `latest`, which is uploaded to again and again), such as the bare
+          # binaries that used to be uploaded next to the archives.
           gh release view "$TAG" --json assets --jq '.assets[].name' | while IFS= read -r name; do
             [[ -e release/$name ]] || gh release delete-asset "$TAG" "$name" --yes
           done
