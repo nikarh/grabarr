@@ -158,6 +158,39 @@ tar xzf grabarr-x86_64-linux-gnu.tar.gz grabarr
 
 The signing key is "grabarr releases", `990AAEA980944EA7C73CDCD4FCD6BDF753A0EDA4`.
 
+### Verifying
+
+Every release file and image is built by the Publish workflow, which signs a
+[provenance attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations) of it (which
+workflow built it, from which commit) and one of its SBOM. The GitHub CLI checks them:
+
+```sh
+# Built from this repository by its workflow:
+gh attestation verify grabarr-x86_64-linux-gnu.tar.gz --repo nikarh/grabarr
+gh attestation verify oci://ghcr.io/nikarh/grabarr:latest --repo nikarh/grabarr
+# The signed SBOM:
+gh attestation verify grabarr-x86_64-linux-gnu.tar.gz --repo nikarh/grabarr \
+  --predicate-type https://spdx.dev/Document/v2.3 --format json --jq '.[].verificationResult.statement.predicate'
+```
+
+The binary itself lists the crates it is built from
+([cargo-auditable](https://github.com/rust-secure-code/cargo-auditable)), so scanners read them from the executable or
+the image without the SBOM: `cargo audit bin grabarr`, `syft grabarr`, `trivy rootfs .`,
+`grype ghcr.io/nikarh/grabarr:latest`. The glibc image also carries Debian's record of the `libc6` package its
+libraries come from, so scanners match glibc against Debian's advisories; the `-musl` image has no such record. The
+images carry BuildKit's SBOM and provenance attestations too:
+
+```sh
+docker buildx imagetools inspect ghcr.io/nikarh/grabarr:latest --format '{{json .SBOM}}'
+docker buildx imagetools inspect ghcr.io/nikarh/grabarr:latest --format '{{json .Provenance}}'
+```
+
+To list what a release file's SBOM holds:
+
+```sh
+jq -r '.packages[] | "\(.name) \(.versionInfo)"' grabarr-x86_64-linux-gnu.tar.gz.spdx.json
+```
+
 ## Configuration
 
 A TOML file, `/config/config.toml` by default (`--config <path>` or `GRABARR_CONFIG` to change it).

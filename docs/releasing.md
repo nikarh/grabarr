@@ -12,8 +12,9 @@
    wraps each in a `FROM scratch` image (the glibc one with Debian's loader and the libraries the binary links, and the
    `libc6` package's dpkg record for scanners), checks both run read-only without capabilities, pushes them to
    `ghcr.io/nikarh/grabarr` as `X.Y.Z`, `X.Y` and `latest` (glibc) and the same with `-musl`, with BuildKit's SBOM
-   and provenance attestations, writes `SHA256SUMS` and its GPG signature, and uploads them with a `.tar.gz` of each
-   binary and its SBOM to the release.
+   and provenance attestations, signs GitHub attestations of the provenance and the SBOM of each image (pushed to the
+   registry too) and each archive, writes `SHA256SUMS` and its GPG signature, and uploads them with a `.tar.gz` of
+   each binary and its SBOM to the release.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
