@@ -3,8 +3,8 @@
 # image and grabarr-<arch>-linux-gnu.tar.gz (it needs glibc 2.28 or later: RHEL/Alma/Rocky 8, Debian 10, Ubuntu 18.10
 # and newer), and static (musl) for the -musl image and grabarr-<arch>-linux-musl.tar.gz. The musl build has mimalloc
 # in place of musl's allocator, which is slow and keeps the memory the server frees. The release files, in out/, are
-# only these archives, flat (`tar xz grabarr` extracts the binary): the binary, the example config, the README and the
-# licenses. The images' binaries are in image/.
+# only these archives, flat (`tar xz grabarr` extracts the binary): the binary, the example config, the README, the
+# changelog and the licenses. The images' binaries are in image/.
 #
 #   scripts/package.sh [x86_64|aarch64]
 #
@@ -54,10 +54,10 @@ for libc in gnu musl; do
   stage=target/package/${name}
   mkdir -p "${stage}"
   install -m 0755 "${binary}" "${stage}/grabarr"
-  install -m 0644 config.example.toml README.md LICENSE-MIT LICENSE-APACHE "${stage}/"
+  install -m 0644 config.example.toml README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE "${stage}/"
   # The same files give the same archive: no owner, times or order of the machine it was made on.
   tar -C "${stage}" --owner=0 --group=0 --numeric-owner --sort=name --mtime=@0 -c grabarr config.example.toml \
-    README.md LICENSE-MIT LICENSE-APACHE | gzip -n > "out/${name}.tar.gz"
+    README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE | gzip -n > "out/${name}.tar.gz"
   # The images' binaries: not release files.
   cp "${binary}" "image/grabarr-${arch}-${libc}"
 done

@@ -137,8 +137,8 @@ Every [release](https://github.com/nikarh/grabarr/releases) has the binary for x
 - `grabarr-x86_64-linux-musl.tar.gz`: static, no dependencies, with mimalloc in place of musl's allocator (see
   [Images](#images)).
 
-Each archive holds the `grabarr` executable, the example config, this README and the licenses, with no directory
-around them, so this extracts just the executable into the current directory:
+Each archive holds the `grabarr` executable, the example config, this README, the changelog and the licenses, with no
+directory around them, so this extracts just the executable into the current directory:
 
 ```sh
 curl -fL https://github.com/nikarh/grabarr/releases/latest/download/grabarr-x86_64-linux-gnu.tar.gz | tar xz grabarr

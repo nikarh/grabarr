@@ -29,9 +29,9 @@ newest file:
 | `grabarr-x86_64-linux-musl.tar.gz` | The static binary (musl, with mimalloc) |
 | `SHA256SUMS`, `SHA256SUMS.asc` | Checksums of all of the above and their detached GPG signature |
 
-Each archive is flat: `grabarr` (mode 0755), `config.example.toml`, `README.md`, `LICENSE-MIT` and `LICENSE-APACHE`,
-so `curl -L <url> | tar xz grabarr` extracts the executable. There are no bare binaries next to them; Publish deletes
-any file a release has that the new build doesn't, so older names go away from `latest` too.
+Each archive is flat: `grabarr` (mode 0755), `config.example.toml`, `README.md`, `CHANGELOG.md`, `LICENSE-MIT` and
+`LICENSE-APACHE`, so `curl -L <url> | tar xz grabarr` extracts the executable. There are no bare binaries next to
+them; Publish deletes any file a release has that the new build doesn't, so older names go away from `latest` too.
 
 Dependabot's pull requests are merged by the **Auto-merge** workflow once every required check is green.
 
