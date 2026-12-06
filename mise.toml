@@ -80,14 +80,18 @@ depends = ["web:build"]
 run = "cargo build --locked --release"
 
 [tasks.package]
-description = "Release builds linked against glibc (2.31 or later) and static (musl): their .tar.gz in out/, the images' binaries in image/"
+description = "Release builds linked against glibc (2.28 or later) and static (musl): their .tar.gz in out/, the images' binaries in image/"
 depends = ["web:build"]
 tools = { zig = "0.17.1", "github:rust-cross/cargo-zigbuild" = "0.24.1" }
 run = "scripts/package.sh"
 
 [tasks.docker]
 description = "Build the container image (glibc) as grabarr:dev"
-run = "{{env.CONTAINER_ENGINE | default(value='docker')}} build -t grabarr:dev ."
+# Without buildx's provenance attestation; podman has no such option (and adds none).
+run = """
+{% set engine = env.CONTAINER_ENGINE | default(value='docker') %}
+{{engine}} build {% if engine == 'docker' %}--provenance=false {% endif %}-t grabarr:dev .
+"""
 
 [tasks."db:prepare"]
 description = "Refresh .sqlx/ after changing a query or migration"

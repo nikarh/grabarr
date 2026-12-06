@@ -87,7 +87,10 @@ jobs:
         run: |
           set -euo pipefail
           for variant in gnu musl; do
-            docker build -f Dockerfile.ci --build-arg TARGETARCH=amd64 --build-arg VARIANT=$variant -t grabarr:$variant \
+            # No provenance attestation: buildx (behind docker build) can add an unsigned one, which shows as an
+            # unknown/unknown platform in the pushed index and which nothing reads.
+            docker build -f Dockerfile.ci --build-arg TARGETARCH=amd64 --build-arg VARIANT=$variant --provenance=false \
+              -t grabarr:$variant \
               --label "org.opencontainers.image.version=$(image/grabarr-x86_64-gnu --version | cut -d' ' -f2)" \
               --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" .
             # A library missing from the image fails here, not where it's deployed.

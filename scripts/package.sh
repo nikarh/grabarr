@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Release builds of grabarr (with the frontend embedded). grabarr is built twice: linked against glibc for the default
-# image and grabarr-<arch>-linux-gnu.tar.gz (it needs glibc 2.31 or later: Debian 11, Ubuntu 20.04), and static (musl)
-# for the -musl image and grabarr-<arch>-linux-musl.tar.gz. The musl build has mimalloc in place of musl's allocator,
-# which is slow and keeps the memory the server frees. The release files, in out/, are only these archives, flat
-# (`tar xz grabarr` extracts the binary): the binary, the example config, the README and the licenses. The images'
-# binaries are in image/.
+# image and grabarr-<arch>-linux-gnu.tar.gz (it needs glibc 2.28 or later: RHEL/Alma/Rocky 8, Debian 10, Ubuntu 18.10
+# and newer), and static (musl) for the -musl image and grabarr-<arch>-linux-musl.tar.gz. The musl build has mimalloc
+# in place of musl's allocator, which is slow and keeps the memory the server frees. The release files, in out/, are
+# only these archives, flat (`tar xz grabarr` extracts the binary): the binary, the example config, the README, the
+# changelog and the licenses. The images' binaries are in image/.
 #
 #   scripts/package.sh [x86_64|aarch64]
 #
@@ -17,13 +17,29 @@ case "${arch}" in
 esac
 cd "$(dirname "$0")/.."
 [[ -f web/dist/index.html ]] || { echo "web/dist is missing: mise run web:build" >&2; exit 1; }
-glibc=2.31
+glibc=2.28
 musl=${arch}-unknown-linux-musl
 gnu=${arch}-unknown-linux-gnu
 rustup target add "${musl}" "${gnu}" >/dev/null
 cargo zigbuild --locked --release --target "${musl}"
 # The suffix sets the oldest glibc the binary runs with.
 cargo zigbuild --locked --release --target "${gnu}.${glibc}"
+
+# The glibc build must run on that glibc: no symbol of a newer version, and no library but glibc's own (a -sys crate
+# that found a system library with pkg-config would link it dynamically; it has to be built in instead). The images
+# carry exactly these libraries (Dockerfile.ci).
+gnu_binary=target/${gnu}/release/grabarr
+newest=$(objdump -T "${gnu_binary}" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1)
+if [[ $(printf '%s\n' "${newest}" "${glibc}" | sort -V | tail -1) != "${glibc}" ]]; then
+  echo "${gnu_binary} needs glibc ${newest}, newer than ${glibc}" >&2
+  exit 1
+fi
+other=$(readelf -dW "${gnu_binary}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p' \
+  | grep -Ev '^(libc\.so\.6|libm\.so\.6|libpthread\.so\.0|libdl\.so\.2|librt\.so\.1|ld-linux.*)$' || true)
+if [[ -n "${other}" ]]; then
+  echo "${gnu_binary} links libraries other than glibc's:" ${other} >&2
+  exit 1
+fi
 
 version=$(cargo pkgid | sed 's/.*[#@]//')${GRABARR_VERSION_SUFFIX:-}
 rm -rf out image target/package
@@ -38,10 +54,10 @@ for libc in gnu musl; do
   stage=target/package/${name}
   mkdir -p "${stage}"
   install -m 0755 "${binary}" "${stage}/grabarr"
-  install -m 0644 config.example.toml README.md LICENSE-MIT LICENSE-APACHE "${stage}/"
+  install -m 0644 config.example.toml README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE "${stage}/"
   # The same files give the same archive: no owner, times or order of the machine it was made on.
   tar -C "${stage}" --owner=0 --group=0 --numeric-owner --sort=name --mtime=@0 -c grabarr config.example.toml \
-    README.md LICENSE-MIT LICENSE-APACHE | gzip -n > "out/${name}.tar.gz"
+    README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE | gzip -n > "out/${name}.tar.gz"
   # The images' binaries: not release files.
   cp "${binary}" "image/grabarr-${arch}-${libc}"
 done

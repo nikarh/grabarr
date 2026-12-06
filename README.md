@@ -132,13 +132,13 @@ reach it on the port it listens on, not through a remapped one.
 Every [release](https://github.com/nikarh/grabarr/releases) has the binary for x86_64 Linux in two builds, and the
 `latest` pre-release has the newest build of `main`:
 
-- `grabarr-x86_64-linux-gnu.tar.gz`: linked against glibc, which has to be 2.31 or newer (Debian 11, Ubuntu 20.04 and
-  later).
+- `grabarr-x86_64-linux-gnu.tar.gz`: linked against glibc, which has to be 2.28 or newer (RHEL/Alma/Rocky 8,
+  Debian 10, Ubuntu 18.10 and newer).
 - `grabarr-x86_64-linux-musl.tar.gz`: static, no dependencies, with mimalloc in place of musl's allocator (see
   [Images](#images)).
 
-Each archive holds the `grabarr` executable, the example config, this README and the licenses, with no directory
-around them, so this extracts just the executable into the current directory:
+Each archive holds the `grabarr` executable, the example config, this README, the changelog and the licenses, with no
+directory around them, so this extracts just the executable into the current directory:
 
 ```sh
 curl -fL https://github.com/nikarh/grabarr/releases/latest/download/grabarr-x86_64-linux-gnu.tar.gz | tar xz grabarr
