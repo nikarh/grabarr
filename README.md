@@ -78,7 +78,7 @@ in two variants, neither with a shell or anything else of a distribution:
 
 | Tags | |
 | --- | --- |
-| `latest`, `X.Y.Z`, `X.Y`, `main` | grabarr linked against glibc, with glibc's loader and the libraries it needs (from Debian), and the CA certificates |
+| `latest`, `X.Y.Z`, `X.Y`, `main` | grabarr linked against glibc, with glibc's loader and the libraries it needs (from Debian), Debian's record of the `libc6` package they come from, so image scanners see which glibc it is, and the CA certificates |
 | `latest-musl`, `X.Y.Z-musl`, `X.Y-musl`, `main-musl` | The static musl binary and the CA certificates, with mimalloc for its memory allocator |
 
 The musl build links [mimalloc](https://github.com/microsoft/mimalloc) in place of musl's allocator, which is slow
@@ -92,7 +92,7 @@ glibc build uses glibc's allocator.
 | --- | --- | --- |
 | `read_only: true` | The container's filesystem is read-only. | Only `/data` is ever written to (the database, with its `-wal` and `-shm` files). No tmpfs is needed: there are no temporary files. |
 | `cap_drop: [ALL]` | Drops every Linux capability. | None are used. It listens on 8080, an unprivileged port. |
-| `security_opt: [no-new-privileges:true]` | Nothing in the container can gain privileges (setuid, file capabilities). | There's nothing to gain them with: the image holds only the binary, CA certificates and (in the glibc variant) glibc's loader and libraries. |
+| `security_opt: [no-new-privileges:true]` | Nothing in the container can gain privileges (setuid, file capabilities). | There's nothing to gain them with: the image holds only the binary, CA certificates and (in the glibc variant) glibc's loader and libraries and their package record. |
 | `user: "uid:gid"` | Which user the process runs as. | Any. The image defaults to `65534:65534` (nobody). `/data` in the image is mode `1777`, and a new named volume copies that, so any uid can create the database there. With a bind mount, make the directory writable by that uid. |
 | Memory limit | | It needs a few MB; 64M is plenty. |
 
@@ -144,6 +144,7 @@ directory around them, so this extracts just the executable into the current dir
 curl -fL https://github.com/nikarh/grabarr/releases/latest/download/grabarr-x86_64-linux-gnu.tar.gz | tar xz grabarr
 ```
 
+Next to each archive is its SBOM, `<archive>.spdx.json` (SPDX), which lists the crates the binary is built from.
 `SHA256SUMS.asc` signs the checksums of the files, so you can verify a download:
 
 ```sh
@@ -156,6 +157,39 @@ tar xzf grabarr-x86_64-linux-gnu.tar.gz grabarr
 ```
 
 The signing key is "grabarr releases", `990AAEA980944EA7C73CDCD4FCD6BDF753A0EDA4`.
+
+### Verifying
+
+Every release file and image is built by the Publish workflow, which signs a
+[provenance attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations) of it (which
+workflow built it, from which commit) and one of its SBOM. The GitHub CLI checks them:
+
+```sh
+# Built from this repository by its workflow:
+gh attestation verify grabarr-x86_64-linux-gnu.tar.gz --repo nikarh/grabarr
+gh attestation verify oci://ghcr.io/nikarh/grabarr:latest --repo nikarh/grabarr
+# The signed SBOM:
+gh attestation verify grabarr-x86_64-linux-gnu.tar.gz --repo nikarh/grabarr \
+  --predicate-type https://spdx.dev/Document/v2.3 --format json --jq '.[].verificationResult.statement.predicate'
+```
+
+The binary itself lists the crates it is built from
+([cargo-auditable](https://github.com/rust-secure-code/cargo-auditable)), so scanners read them from the executable or
+the image without the SBOM: `cargo audit bin grabarr`, `syft grabarr`, `trivy rootfs .`,
+`grype ghcr.io/nikarh/grabarr:latest`. The glibc image also carries Debian's record of the `libc6` package its
+libraries come from, so scanners match glibc against Debian's advisories; the `-musl` image has no such record. The
+images carry BuildKit's SBOM and provenance attestations too:
+
+```sh
+docker buildx imagetools inspect ghcr.io/nikarh/grabarr:latest --format '{{json .SBOM}}'
+docker buildx imagetools inspect ghcr.io/nikarh/grabarr:latest --format '{{json .Provenance}}'
+```
+
+To list what a release file's SBOM holds:
+
+```sh
+jq -r '.packages[] | "\(.name) \(.versionInfo)"' grabarr-x86_64-linux-gnu.tar.gz.spdx.json
+```
 
 ## Configuration
 
@@ -215,7 +249,7 @@ tasks:
 | `mise run bindings` | Regenerate the TypeScript API types after changing `src/api.rs` |
 | `mise run db:prepare` | Refresh `.sqlx/` after changing a query or a migration |
 | `mise run build` | Release binary with the frontend embedded |
-| `mise run package` | The release files (glibc and musl builds, with zig) in `out/` |
+| `mise run package` | The release files (glibc and musl builds, with zig, each with its list of crates embedded by cargo-auditable) in `out/` |
 | `mise run docker` | Build the image (glibc; `--build-arg VARIANT=musl` for the other) as `grabarr:dev` (`CONTAINER_ENGINE=podman` for podman) |
 | `mise run changelog` | Regenerate `CHANGELOG.md` from the commits |
 
