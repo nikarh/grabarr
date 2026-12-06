@@ -4,6 +4,8 @@ node = "26.13.0"
 git-cliff = "2.14.2"
 cargo-deny = "0.20.2"
 "cargo:sqlx-cli" = { version = "0.9.0", default-features = "false", features = "sqlite" }
+# The SBOMs (SPDX) of the release archives and the images, and the check that scanners read the images.
+syft = "1.57.2"
 
 [env]
 GRABARR_DEV_DB = "{{config_root}}/dev/grabarr.db"

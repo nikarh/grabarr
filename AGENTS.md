@@ -23,7 +23,8 @@ conditions, and what changed. Never frame them around a particular deployment, a
 - A change to the configuration updates `README.md` and `config.example.toml` in the same commit.
 - The container image must keep working read-only, as any uid, with no capabilities: no writes outside the database
   directory, no listening on ports below 1024, nothing needing a shell or files from a distribution (beyond glibc's
-  loader and the libraries the glibc build links, which its image carries; the `-musl` image has none).
+  loader and the libraries the glibc build links, which its image carries along with Debian's record of the libc6
+  package, os-release and debian_version, for scanners; the `-musl` image has none).
 - `web/package.json` `overrides` force fixed versions of vulnerable transitive dev dependencies whose dependents
   haven't caught up yet. Drop an override once the dependent requires a fixed version itself.
 - The `[patch.crates-io]` of the sqlx crates in `Cargo.toml` (and its `allow-git` in `deny.toml`) pins an upstream

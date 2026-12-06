@@ -78,7 +78,7 @@ in two variants, neither with a shell or anything else of a distribution:
 
 | Tags | |
 | --- | --- |
-| `latest`, `X.Y.Z`, `X.Y`, `main` | grabarr linked against glibc, with glibc's loader and the libraries it needs (from Debian), and the CA certificates |
+| `latest`, `X.Y.Z`, `X.Y`, `main` | grabarr linked against glibc, with glibc's loader and the libraries it needs (from Debian), Debian's record of the `libc6` package they come from, so image scanners see which glibc it is, and the CA certificates |
 | `latest-musl`, `X.Y.Z-musl`, `X.Y-musl`, `main-musl` | The static musl binary and the CA certificates, with mimalloc for its memory allocator |
 
 The musl build links [mimalloc](https://github.com/microsoft/mimalloc) in place of musl's allocator, which is slow
@@ -92,7 +92,7 @@ glibc build uses glibc's allocator.
 | --- | --- | --- |
 | `read_only: true` | The container's filesystem is read-only. | Only `/data` is ever written to (the database, with its `-wal` and `-shm` files). No tmpfs is needed: there are no temporary files. |
 | `cap_drop: [ALL]` | Drops every Linux capability. | None are used. It listens on 8080, an unprivileged port. |
-| `security_opt: [no-new-privileges:true]` | Nothing in the container can gain privileges (setuid, file capabilities). | There's nothing to gain them with: the image holds only the binary, CA certificates and (in the glibc variant) glibc's loader and libraries. |
+| `security_opt: [no-new-privileges:true]` | Nothing in the container can gain privileges (setuid, file capabilities). | There's nothing to gain them with: the image holds only the binary, CA certificates and (in the glibc variant) glibc's loader and libraries and their package record. |
 | `user: "uid:gid"` | Which user the process runs as. | Any. The image defaults to `65534:65534` (nobody). `/data` in the image is mode `1777`, and a new named volume copies that, so any uid can create the database there. With a bind mount, make the directory writable by that uid. |
 | Memory limit | | It needs a few MB; 64M is plenty. |
 
