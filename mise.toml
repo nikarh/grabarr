@@ -87,7 +87,11 @@ run = "scripts/package.sh"
 
 [tasks.docker]
 description = "Build the container image (glibc) as grabarr:dev"
-run = "{{env.CONTAINER_ENGINE | default(value='docker')}} build -t grabarr:dev ."
+# Without buildx's provenance attestation; podman has no such option (and adds none).
+run = """
+{% set engine = env.CONTAINER_ENGINE | default(value='docker') %}
+{{engine}} build {% if engine == 'docker' %}--provenance=false {% endif %}-t grabarr:dev .
+"""
 
 [tasks."db:prepare"]
 description = "Refresh .sqlx/ after changing a query or migration"
