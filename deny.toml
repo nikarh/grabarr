@@ -45,5 +45,3 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-# The sqlx [patch] in Cargo.toml, until a sqlx release allows a fixed libsqlite3-sys.
-allow-git = ["https://github.com/launchbadge/sqlx"]
