@@ -27,6 +27,3 @@ conditions, and what changed. Never frame them around a particular deployment, a
   package, os-release and debian_version, for scanners; the `-musl` image has none).
 - `web/package.json` `overrides` force fixed versions of vulnerable transitive dev dependencies whose dependents
   haven't caught up yet. Drop an override once the dependent requires a fixed version itself.
-- The `[patch.crates-io]` of the sqlx crates in `Cargo.toml` (and its `allow-git` in `deny.toml`) pins an upstream
-  commit that allows a `libsqlite3-sys` with a fixed bundled SQLite. Drop both once a sqlx release allows it, along with
-  the digest 0.10 `skip`s in `deny.toml` if that release no longer needs them.
