@@ -6,7 +6,7 @@
 ARG VARIANT=gnu
 
 # The frontend is the same for every architecture: build it once, natively.
-FROM --platform=$BUILDPLATFORM node:26.13.1-alpine AS web
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -15,7 +15,7 @@ RUN npm run build
 
 # The files every variant has: the CA certificates, /config, and /data. /data is the database directory: a new named
 # volume mounted there copies its mode (1777), so it is writable whichever user the container runs as.
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS files
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS files
 RUN apk add --no-cache ca-certificates \
     && mkdir -p /rootfs/etc/ssl/certs /rootfs/config \
     && cp /etc/ssl/certs/ca-certificates.crt /rootfs/etc/ssl/certs/ \
