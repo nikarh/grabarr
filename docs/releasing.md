@@ -5,7 +5,8 @@
 1. Run the **Create a release PR** workflow (Actions → Create a release PR → patch / minor / major). It bumps the
    version in `Cargo.toml`, regenerates `CHANGELOG.md` with git-cliff from the conventional commits, and opens a pull
    request titled `Release vX.Y.Z` with the release notes as its body.
-2. Review and merge it. The **Release** workflow tags the merge commit and creates the GitHub release with the notes.
+2. Review and merge it. The **Release** workflow tags the merge commit, creates the GitHub release with the notes,
+   and runs Publish.
 3. The **Publish** workflow builds the x86_64 binary twice with zig and cargo-auditable, which embeds the list of
    crates in the binary (frontend embedded): linked against glibc 2.28, and static with musl and mimalloc. It checks
    that the glibc build needs no newer glibc and no library but glibc's own, and that the musl build is static. It
@@ -14,14 +15,14 @@
    `ghcr.io/nikarh/grabarr` as `X.Y.Z`, `X.Y` and `latest` (glibc) and the same with `-musl`, with BuildKit's SBOM
    and provenance attestations, signs GitHub attestations of the provenance and the SBOM of each image (pushed to the
    registry too) and each archive, writes `SHA256SUMS` and its GPG signature, and uploads them with a `.tar.gz` of
-   each binary and its SBOM to the release.
+   each binary and its SBOM to the release. It publishes only a tag whose commit is on `main`.
 
 Every push to `main` also updates the `latest` pre-release (the **Latest** workflow): the tag moves to the new
 commit, the notes list the unreleased changes, and Publish uploads the same files, signed the same way, with the
 version marked as a build of main (`0.1.1-dev.205+abc1234`: the commits up to it, so it grows with every push, and
 the commit; from `GRABARR_VERSION_SUFFIX`), and pushes the image as `main`, `sha-<commit>` and the version with `-` for
-`+` (`0.1.1-dev.205-abc1234`), each also with `-musl`. The pre-release is never marked as GitHub's latest release, so `releases/latest` keeps pointing at
-the newest `vX.Y.Z`.
+`+` (`0.1.1-dev.205-abc1234`), each also with `-musl`. The pre-release is never marked as GitHub's latest release, so
+`releases/latest` keeps pointing at the newest `vX.Y.Z`.
 
 Asset names never change, so `https://github.com/nikarh/grabarr/releases/latest/download/<name>` always points at the
 newest file:
@@ -37,27 +38,32 @@ Each archive is flat: `grabarr` (mode 0755), `config.example.toml`, `README.md`,
 `LICENSE-APACHE`, so `curl -L <url> | tar xz grabarr` extracts the executable. There are no bare binaries next to
 them; Publish deletes any file a release has that the new build doesn't, so older names go away from `latest` too.
 
-Dependabot's pull requests are merged by the **Auto-merge** workflow once every required check is green.
+Dependabot proposes an update only once it is a week old, and its pull requests are merged by the **Auto-merge**
+workflow once every required check is green, except updates of GitHub Actions, which are merged by hand.
+
+### Credentials
+
+The workflows act with their own `GITHUB_TOKEN`, which is good for one repository and one run: no credential outlives
+a run or reaches another repository. Its events start no workflows, so each workflow starts the next itself: Release
+and Latest call Publish, and Create a release PR approves the checks of the pull request it opens (GitHub holds them
+for approval, as an outside contributor's).
+
+Publish keeps the tools apart from the credentials, one per job: the builds (cargo, npm, zig, syft) and the image
+build and checks run with a read-only token and no secrets; the attestations (GitHub's OIDC token), the image push
+(`packages: write`, skopeo), the signing (the GPG key and no token at all, `scripts/sign-release.sh`) and the upload
+(`contents: write`, gh) each get only what they need, and run nothing else.
 
 ## One-time setup
 
-### Release bot and the `release` environment
+### The `release` environment
 
-The release workflows act as a GitHub App (`nikarh-release-bot`), like the other nikarh repositories: the app needs
-*Contents* and *Pull requests* read & write, and to be installed on the repository. The `release` environment
-(Settings → Environments) only allows the `main` and `release` branches and `v*` tags, and holds these secrets:
+The `release` environment (Settings → Environments) only allows the `main` branch and `v*` tags, and holds the
+signing key, used by Publish's sign job alone:
 
 | Secret | Value |
 | --- | --- |
-| `APP_CLIENT_ID` | The app's client ID (`Iv…`, on the app's settings page) |
-| `APP_PRIVATE_KEY` | A private key of the app (PEM) |
 | `GPG_PRIVATE_KEY` | ASCII armored private key that signs `SHA256SUMS` |
 | `GPG_PASSPHRASE` | Its passphrase |
-
-```sh
-gh secret set APP_CLIENT_ID --env release --repo nikarh/grabarr --body <client id>
-gh secret set APP_PRIVATE_KEY --env release --repo nikarh/grabarr < release-bot.private-key.pem
-```
 
 ### GPG signing key
 

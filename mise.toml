@@ -2,7 +2,7 @@
 [tools]
 node = "26.13.0"
 git-cliff = "2.14.2"
-cargo-deny = "0.20.2"
+cargo-deny = "0.22.3"
 "cargo:sqlx-cli" = { version = "0.9.0", default-features = "false", features = "sqlite" }
 # The SBOMs (SPDX) of the release archives and the images, and the check that scanners read the images.
 syft = "1.57.2"
@@ -56,7 +56,7 @@ run = "cargo test --locked export_bindings"
 
 [tasks.deny]
 description = "Audit dependencies: advisories, licenses, duplicates, sources"
-run = "cargo deny check"
+run = "cargo deny --all-features check"
 
 [tasks.ci]
 description = "What CI's check job runs: lint, tests, and that generated files and action pins are up to date"
